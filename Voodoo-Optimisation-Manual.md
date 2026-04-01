@@ -13,7 +13,10 @@ Tài liệu này dành cho các studio bên ngoài hợp tác với Voodoo. Các
 - Có thể **tắt Shadows** và thay bằng hình tròn giả phía dưới nhân vật cho các dự án nặng.
  
 **Cài đặt Voodoo khuyên dùng:**
- 
+ <table>
+  <tr>
+    <td valign="top">
+
 | Mục | Giá trị |
 |-----|---------|
 | Pixel Light Count | 1 |
@@ -29,6 +32,13 @@ Tài liệu này dành cho các studio bên ngoài hợp tác với Voodoo. Các
 | Skin Weights | 2 Bones |
 | VSync Count | Don't Sync |
  
+  </td>
+  <td valign="top">
+    <img src="https://github.com/user-attachments/assets/6f6773bb-fbf8-48a6-8af6-881401886586" width="450"/>
+  </td>
+  </tr>
+</table>
+
 ---
  
 ## 2. Use the LOD (Level of Detail)

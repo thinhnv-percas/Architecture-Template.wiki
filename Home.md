@@ -2,7 +2,7 @@ Welcome to the Architecture-Template wiki!
 
 <!-- TOC:START - Do not edit this section manually -->
 
-> 📚 **6 pages** — auto-generated 2026-05-07 04:06 UTC
+> 📚 **5 pages** — auto-generated 2026-05-07 04:07 UTC
 
 
 ### Git
@@ -13,7 +13,6 @@ Welcome to the Architecture-Template wiki!
 
 ### Pages
 
-- [[Test|Test]]
 - [[Unity Project Architecture Template|Architecture]]  
   _> Tổng hợp từ kinh nghiệm thực chiến — áp dụng được cho mọi dự án Unity mới._
 - [[Versioning Rules|Versioning-Rules]]

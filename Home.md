@@ -1,5 +1,3 @@
-Welcome to the Architecture-Template wiki!
-
 <!-- TOC:START - Do not edit this section manually -->
 
 > 📚 **6 pages** — auto-generated 2026-05-07 04:18 UTC

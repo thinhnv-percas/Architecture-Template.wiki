@@ -1,227 +1,271 @@
-# BẢN ĐỒ LỘ TRÌNH TOÀN DIỆN: TRỞ THÀNH MASTER UNITY DEVELOPER
+# BẢN ĐỒ LỘ TRÌNH TOÀN DIỆN: TRỞ THÀNH MASTER UNITY DEVELOPER (BẢN CHUYÊN SÂU & TRỰC QUAN)
 
-Tài liệu này hệ thống hóa toàn bộ kiến thức, kỹ năng và tư duy cốt lõi từ cơ bản, nâng cao cho đến cấp độ Chuyên gia (Master) trong hệ sinh thái Unity và kỹ nghệ lập trình Game. Toàn bộ nội dung được thiết kế mạch lạc, chuyên sâu và không trùng lặp.
+Tài liệu chuyên sâu hệ thống hóa toàn bộ kiến thức, kỹ năng, kiến trúc phần mềm và tư duy tối ưu hóa hiệu năng cao cấp trong hệ sinh thái Unity. Toàn bộ nội dung được biên soạn mạch lạc, không lặp lại và tích hợp sơ đồ trực quan.
 
 ---
 
 ## CHƯƠNG 1: NỀN TẢNG NGÔN NGỮ C# CHUYÊN SÂU (ADVANCED C#)
 
-Để làm chủ Unity, bạn không chỉ học cú pháp C# mà phải hiểu cách ngôn ngữ này vận hành dưới bộ nhớ và cách tối ưu hóa nó cho môi trường runtime thời gian thực.
+Để làm chủ Unity, việc hiểu cú pháp C# là chưa đủ. Bạn cần làm chủ cách ngôn ngữ này tương tác với bộ nhớ phần cứng dưới môi trường thực thi thời gian thực.
 
 ### 1. Quản lý Bộ nhớ & Cơ chế Garbage Collection (GC)
-* **Stack vs Heap:** * *Stack:* Lưu trữ các kiểu dữ liệu tham trị (Value types - `struct`, `int`, `float`, `bool`) và các con trỏ tham chiếu. Tự động giải phóng khi thoát khỏi scope. tốc độ truy cập cực nhanh.
-    * *Heap:* Lưu trữ các kiểu dữ liệu tham chiếu (Reference types - `class`, `string`, `array`). Được quản lý bởi Garbage Collector.
-* **Cơ chế hoạt động của GC (Garbage Collector) trong Unity:**
-    * Unity sử dụng Boehm-Demers-Weiser GC (hoặc trạng thái tiệm tiến Incremental GC). GC sẽ quét qua Heap để tìm các đối tượng không còn root reference nào và giải phóng chúng.
-    * *Trạng thái Incremental GC:* Chia nhỏ quá trình quét thành nhiều frame để tránh hiện tượng sụt giảm FPS (CPU spikes).
-* **Kỹ thuật Lập trình Zero-GC (Không tạo rác ở Runtime):**
-    * Tránh sử dụng toán tử `new` trong các hàm lặp lại nhiều lần (`Update`, `FixedUpdate`).
-    * Thay vì dùng `string` nối chuỗi (`"Score: " + score`), hãy sử dụng `System.Text.StringBuilder` hoặc các giải pháp Zero-Allocation String chuyên dụng.
-    * Sử dụng `struct` thay cho `class` đối với các gói dữ liệu nhỏ, ngắn hạn để đưa chúng vào Stack thay vì Heap.
-    * Cẩn trọng với **Boxing và Unboxing**: Xảy ra khi chuyển đổi giữa Value Type và Reference Type (Ví dụ: truyền một `struct` vào hàm nhận tham số `object`).
+* **Kiến trúc Stack vs Heap:**
+    * **Stack (Bộ nhớ ngăn xếp):** Lưu trữ các kiểu dữ liệu tham trị (Value types: `struct`, `int`, `float`, `bool`, `Vector3`). Vùng nhớ tự động giải phóng ngay khi thoát khỏi phạm vi hàm (Scope). Tốc độ truy cập cực nhanh nhờ cơ chế dịch chuyển con trỏ ngăn xếp.
+    * **Heap (Bộ nhớ đống):** Lưu trữ các kiểu dữ liệu tham chiếu (Reference types: `class`, `string`, `Array`, các `MonoBehaviour`). Được quản lý bởi Garbage Collector (GC). Truy cập chậm hơn do phải thông qua con trỏ địa chỉ.
+* **Cơ chế Incremental GC trong Unity:**
+    * Unity sử dụng cấu hình *Incremental GC* (mặc định từ các phiên bản gần đây). Thay vì dừng toàn bộ luồng xử lý của game để quét rác (gây ra hiện tượng đứng hình đột ngột - CPU Spikes), GC sẽ chia nhỏ công việc dọn dẹp thành các lát cắt thời gian cực ngắn (Time-slices) phân bổ đều qua các khung hình (Frames).
+* **Chiến lược Lập trình "Zero-GC" ở Runtime:**
+    * **Khắc phục Boxing/Unboxing:** Xảy ra khi ép kiểu từ Value Type sang Reference Type. Ví dụ phổ biến: `string.Format("Score: {0}", score)` trong đó biến int `score` bị đóng hộp thành object. Cách tối ưu: Sử dụng hàm `.ToString()` tường minh hoặc các giải pháp Zero-Alloc String.
+    * **Cẩn trọng với toán tử `new`:** Tuyệt đối không khởi tạo mảng, danh sách hoặc đối tượng class trong các hàm lặp đi lặp lại liên tục như `Update()`, `FixedUpdate()`, hoặc bên trong vòng lặp lớn.
+    * **Tối ưu hóa Collection Loops:** Tránh dùng vòng lặp `foreach` trên các cấu trúc dữ liệu không tối ưu hoặc phiên bản cũ vì nó âm thầm tạo ra một đối tượng `IEnumerator` trên Heap. Hãy ưu tiên vòng lặp `for` truyền thống với biến đếm cho `List<T>` và mảng (`Array`).
 
-### 2. Các Tính năng Nâng cao của C# (Advanced Features)
-* **Generics & Constraints:** Thiết kế các Class/Hàm có khả năng tái sử dụng cao với nhiều kiểu dữ liệu khác nhau mà vẫn đảm bảo Type-safety và không bị Boxing/Unboxing. Sử dụng các từ khóa ràng buộc (`where T : class`, `where T : MonoBehaviour`, `where T : new()`).
-* **Delegates, Events, Actions & Funcs:** Nền tảng của kiến trúc hướng sự kiện (Event-Driven Architecture). Hiểu rõ sự khác biệt giữa `delegate` nguyên bản, `System.Action` (không trả về giá trị), `System.Func` (có trả về giá trị) và từ khóa `event` (giúp bảo vệ delegate khỏi việc bị ghi đè hoặc gọi từ bên ngoài class định nghĩa).
-* **LINQ & Bản chất Phía sau:** LINQ (`Where`, `Select`, `OrderBy`) giúp code ngắn gọn nhưng tạo ra một lượng lớn rác (GC Alloc) do tạo ra các đối tượng IEnumerator tạm thời. **Quy tắc Master:** Tuyệt đối không dùng LINQ trong các hàm chạy mỗi frame (Runtime loop); chỉ dùng trong quá trình Initialization (Khởi tạo) hoặc Editor Scripting.
-* **Bất đồng bộ: Coroutines vs Async/Await (Tasks) vs UniTask:**
-    * *Coroutines:* Phụ thuộc hoàn toàn vào Unity Lifecycle (chạy trên Main Thread), sử dụng cơ chế `IEnumerator` và `yield return`. Không thể trả về giá trị trực tiếp và khó xử lý lỗi (Try-Catch).
-    * *Async/Await (System.Threading.Tasks):* Cơ chế đa luồng chuẩn của C#. Tuy nhiên, mặc định nó không đồng bộ tốt với vòng đời của Unity và tạo ra các Task allocation.
-    * *UniTask:* Thư viện tối ưu hóa cấu trúc cấp thấp (struct-based) dành riêng cho Unity. Thay thế hoàn toàn Coroutine, hỗ trợ giải phóng bộ nhớ tự động theo `CancellationToken`, chạy mượt mà, không tạo rác.
+### 2. Các Tính năng Nâng cao của C# (Advanced C# Features)
+* **Generics & Constraints:** Thiết kế mã nguồn có tính tái sử dụng cao, đảm bảo Type-safety mà không bị trả giá về mặt hiệu năng do Boxing. Sử dụng từ khóa ràng buộc để tối ưu hóa việc biên dịch (`where T : class`, `where T : struct`, `where T : Component`).
+* **Event-Driven Architecture (Delegates, Actions, Funcs & Events):**
+    * Sử dụng cấu trúc `System.Action` (không trả về giá trị) và `System.Func<T>` (có trả về giá trị) để thiết kế hệ thống callback.
+    * Luôn bọc ngoài các Delegate bằng từ khóa `event`. Điều này ngăn chặn các Class bên ngoài vô tình ghi đè toàn bộ danh sách lắng nghe (bằng toán tử `=`), bắt buộc phải sử dụng toán tử cộng/trừ (`+=`, `-=`) để đăng ký hoặc hủy đăng ký sự kiện một cách an toàn.
+* **Xử lý Bất đồng bộ: Coroutines vs Async/Await vs UniTask:**
 
----
-
-## CHƯƠNG 2: KIẾN TRÚC CORE ENGINE & VÒNG ĐỜI UNITY
-
-Hiểu sâu về cách Unity tương tác với phần cứng và thứ tự thực thi của các thành phần hệ thống.
-
-### 1. Unity PlayerLoop & Thứ tự Thực thi (Order of Execution)
-Mọi Master Developer phải nằm lòng thứ tự chạy nội bộ của `MonoBehaviour`:
-1.  **Initialization:** `Awake` -> `OnEnable` -> `Start`.
-2.  **Physics Loop:** `FixedUpdate` -> Nội bộ xử lý Physics -> `OnTrigger...` / `OnCollision...`. (Chạy theo chu kỳ thời gian cố định `fixedTimestep`, độc lập với FPS).
-3.  **Input Events:** Xử lý các sự kiện đầu vào từ chuột, bàn phím, controller.
-4.  **Game Logic Loop:** `Update` (Chạy mỗi frame, phụ thuộc vào tốc độ phần cứng) -> Yield lệnh Coroutine (`yield return null`, `yield return WaitForSeconds`).
-5.  **Late Logic:** `LateUpdate` (Chạy sau tất cả các hàm Update, lý tưởng cho việc điều khiển Camera di chuyển theo nhân vật).
-6.  **Rendering:** `OnPreCull` -> `OnBecomeVisible` -> `OnRenderObject` -> `OnPostRender`.
-7.  **Decommissioning:** `OnDisable` -> `OnDestroy` -> `OnApplicationQuit`.
-
-### 2. Hệ thống Vật lý (Physics Engine 2D/3D - PhysX & Box2D)
-* **Rigidbodies & Colliders:** Nguyên tắc: Mọi vật thể có di chuyển và va chạm bắt buộc phải có `Rigidbody`. Nếu di chuyển một `Collider` mà không có `Rigidbody`, Unity sẽ buộc phải tính toán lại toàn bộ thế giới vật lý static, gây sụt giảm hiệu năng nghiêm trọng (Static Collider Overhead).
-* **Interpolate vs Extrapolate:** * *Interpolate (Nội suy):* Dựa vào vị trí của frame trước để làm mượt chuyển động (Trễ 1 frame nhưng mượt).
-    * *Extrapolate (Ngoại suy):* Dự đoán vị trí của frame tiếp theo dựa trên vận tốc hiện tại (Dễ bị giật nếu có va chạm đột ngột).
-* **Tối ưu hóa Truy vấn Vật lý:** * Hạn chế sử dụng `Shatter/Mesh Collider` phức tạp, thay thế bằng tổ hợp các Primitive Colliders (`Box`, `Sphere`, `Capsule`).
-    * Sử dụng Cài đặt `Layer Collision Matrix` trong Project Settings để tắt các va chạm không cần thiết giữa các Layer (Ví dụ: Item va chạm với Item).
-    * Sử dụng các hàm Non-Alloc như `Physics.RaycastNonAlloc`, `Physics.OverlapSphereNonAlloc` để truyền mảng kết quả có sẵn, tránh việc cấp phát mảng mới gây rác hệ thống sau mỗi cú quét.
-
-### 3. Hệ thống Giao diện (UI Systems)
-* **UGUI (Unity UI):** Hệ thống UI truyền thống dựa trên GameObject và Canvas. Tối ưu hóa bằng cách chia nhỏ Canvas (Sub-Canvases) để tránh hiện tượng một phần tử UI thay đổi bắt buộc toàn bộ Canvas phải Render lại (Canvas Rebuild).
-* **UI Toolkit:** Hệ thống UI hiện đại dựa trên chuẩn Web (HTML/CSS - UXML/USS). Hoạt động bằng cơ chế Retained-Mode, hiệu năng cao hơn rất nhiều so với UUGI, giữ giao diện tách biệt hoàn toàn khỏi Logic code. Đây là xu hướng bắt buộc cho các dự án lớn hiện nay.
-
----
-
-## CHƯƠNG 3: KIẾN TRÚC PHẦN MỀM & ĐÁP ỨNG MÔ HÌNH THIẾT KẾ TRONG GAME
-
-Kiến trúc tốt quyết định một dự án có thể scale lên hàng trăm nhân vật, tính năng hay không, hay sẽ biến thành một "đống mì Ý" (Spaghetti Code).
-
-### 1. Áp dụng Nguyên lý SOLID trong Unity
-* **Single Responsibility Principle (SRP):** Một Script chỉ làm một việc duy nhất. Tách riêng `PlayerInput`, `PlayerMovement`, `PlayerHealth`, `PlayerAudio` thay vì gộp chung vào một class `Player.cs` khổng lồ.
-* **Open/Closed Principle (OCP):** Mở rộng tính năng bằng kế thừa hoặc interface, không sửa đổi code cũ. Ví dụ: Tạo ra một interface `IDamageable` có hàm `TakeDamage()`. Bất kể là Quái vật, Thùng gỗ hay Người chơi, chỉ cần implement interface này, hệ thống tấn công không cần biết đối tượng cụ thể là ai.
-* **Liskov Substitution Principle (LSP):** Các lớp con phải thay thế được lớp cha mà không làm hỏng tính đúng đắn của chương trình.
-* **Interface Segregation Principle (ISP):** Chia nhỏ các interface lớn thành nhiều interface nhỏ, chuyên biệt. Không bắt một class implement những hàm nó không bao giờ dùng.
-* **Dependency Inversion Principle (DIP):** Các module cấp cao không nên phụ thuộc vào các module cấp thấp, cả hai nên phụ thuộc vào abstractions (interface).
-
-### 2. Các Mẫu Thiết kế (Design Patterns) Kinh điển trong Game
-* **Singleton Pattern:** Đảm bảo chỉ có một Instance duy nhất tồn tại toàn cục (Ví dụ: `GameManager`, `AudioManager`). 
-    * *Master Level:* Triển khai Generic Singleton để tái sử dụng, hoặc tốt hơn là sử dụng **ScriptableObject-Driven Architecture** để hạn chế sự phụ thuộc quá mức vào Singleton (chống biến Singleton thành thùng chứa biến toàn cục vô tội vạ).
-* **Object Pooling Pattern:** Tránh việc `Instantiate` và `Destroy` liên tục các Object lặp đi lặp lại nhiều lần (đạn, hiệu ứng cháy nổ, quái vật nhỏ). Thay vào đó, tạo sẵn một danh sách các Object, khi cần thì Kích hoạt (`SetActive(true)`), dùng xong thì Ẩn đi (`SetActive(false)`). Tận dụng hệ thống `UnityEngine.Pool` được tích hợp sẵn từ bản Unity 2021+.
-* **State Pattern (Finite State Machine - FSM):** Quản lý trạng thái phức tạp của AI hoặc Nhân vật (Idle, Run, Jump, Attack, Die). Mỗi trạng thái là một Class riêng biệt kế thừa từ một Base State, giúp loại bỏ hoàn toàn các cấu trúc `switch-case` hay `if-else` dài hàng ngàn dòng.
-* **Observer Pattern (Hệ thống Event-Driven):** Giúp các thành phần giao tiếp với nhau một cách lỏng lẻo (Decoupling). Khi người chơi thăng cấp, `PlayerLevel` sẽ kích hoạt một Event. Hệ thống UI, Hệ thống Âm thanh, Hệ thống Thành tựu tự động lắng nghe Event này và cập nhật theo mà không cần tham chiếu trực tiếp tới `PlayerLevel`.
-* **Command Pattern:** Đóng gói một hành động thành một Object. Rất hữu ích cho việc xây dựng tính năng Undo/Redo, Replay hệ thống game, hoặc xử lý Input tùy biến (Mappable Controls).
-
-### 3. Quản lý Phụ thuộc (Dependency Injection - DI)
-* Sử dụng framework **Zenject / Extenject** để tự động hóa việc truyền (inject) các tham chiếu và phụ thuộc vào các class. Giúp code dễ dàng Unit Test, tăng tính mô-đun hóa, loại bỏ hoàn toàn việc lạm dụng Singleton bừa bãi.
-
----
-
-## CHƯƠNG 4: ĐỒ HỌA, RENDERING PIPELINE NÂNG CAO & SHADER
-
-Một Master Developer cần nắm rõ cách đưa các pixel lên màn hình và kiểm soát hoàn toàn chất lượng thị giác của game.
-
-### 1. Hiểu Sâu về Scriptable Render Pipeline (SRP)
-* **Built-in Render Pipeline:** Đường ống kết xuất cũ, lỗi thời, không khuyến khích sử dụng cho dự án mới.
-* **Universal Render Pipeline (URP):** Tối ưu hóa hiệu năng, đa nền tảng từ Mobile, WebGL đến PC và Console. Sử dụng cơ chế Single-pass forward rendering để giảm số lượng Draw Call đáng kể.
-* **High Definition Render Pipeline (HDRP):** Dành riêng cho đồ họa chất lượng AAA đỉnh cao trên PC và Console cao cấp. Hỗ trợ các công nghệ phần cứng tiên tiến như Ray Tracing, vật liệu phức tạp (Subsurface Scattering, Volumetric Effects).
-
-### 2. Lập trình Shader (Shader Development)
-* Hiểu rõ cấu trúc Đồ họa: **Vertex Shader** (Xử lý hình học, vị trí các đỉnh) -> **Fragment/Pixel Shader** (Xử lý màu sắc, ánh sáng của từng pixel).
-* **Shader Graph:** Công cụ lập trình Shader trực quan bằng Node của Unity. Cần làm chủ các kỹ thuật tạo hiệu ứng môi trường, hòa trộn texture, hiệu ứng hòa tan (Dissolve), lá cây đung đưa, mặt nước chuyển động.
-* **HLSL (High-Level Shader Language):** Khi Shader Graph không đủ tối ưu hoặc cần các thuật toán tùy biến cao, bạn phải viết mã code HLSL thủ công.
-* **Compute Shaders:** Viết code chạy trực tiếp trên card đồ họa (GPU) để xử lý các thuật toán tính toán song song cực kỳ nặng (Ví dụ: Mô phỏng hàng triệu hạt particle vật lý, thuật toán tạo procedural terrain) tách biệt khỏi luồng CPU chính.
-
-### 3. Hệ thống Chiếu sáng & Tối ưu hóa Ánh sáng (Lighting)
-* **Realtime vs Baked Lightmaps:** Realtime tốn tài nguyên GPU khủng khiếp. Master Developer luôn tìm cách Bake ánh sáng môi trường static vào các tấm Texture (Lightmaps) để đạt hiệu năng tối đa.
-* **Light Probes & Reflection Probes:**
-    * *Light Probes:* Lưu trữ thông tin ánh sáng gián tiếp của không gian static, áp dụng lên các vật thể dynamic di chuyển qua vùng không gian đó, giúp nhân vật hòa nhập vào môi trường đã bake.
-    * *Reflection Probes:* Chụp lại môi trường xung quanh để tạo hiệu ứng phản chiếu chân thực trên bề mặt kim loại hoặc chất lỏng.
-
----
-
-## CHƯƠNG 5: DOTS (DATA-ORIENTED TECHNOLOGY STACK) - TƯ DUY HIỆU NĂNG ĐỈNH CAO
-
-DOTS dịch chuyển tư duy lập trình từ Hướng Đối Tượng (OOP) truyền thống sang Hướng Dữ Liệu (DOD), cho phép Unity tận dụng tối đa sức mạnh của CPU đa nhân hiện đại.
-
-```
-+-------------------------------------------------------------+
-|               DATA-ORIENTED TECHNOLOGY STACK                |
-|                                                             |
-|  +------------------+  +----------------+  +-------------+  |
-|  |       ECS        |  |   JOB SYSTEM   |  |    BURST    |  |
-|  | (Entity-Comp-Sys)|  | (Multi-threading) |  | (Compiler)  |  |
-|  +------------------+  +----------------+  +-------------+  |
-+-------------------------------------------------------------+
+```mermaid
+graph TD
+    A[Asynchronous Options in Unity] --> B[Coroutine]
+    A --> C[Async/Await System.Threading]
+    A --> D[UniTask struct-based]
+    B --> B1[Phụ thuộc vào Unity Main Thread / Tạo rác từ IEnumerator]
+    C --> C1[Chạy đa luồng / Tạo đối tượng Task Allocation trên Heap]
+    D --> D1[Tối ưu riêng cho Unity / Cấu trúc Struct / Không sinh rác]
 ```
 
-### 1. Entity Component System (ECS)
-* **Entity:** Chỉ là một ID (định danh) duy nhất đại diện cho một đối tượng (Không phải GameObject, không chứa logic).
-* **Component:** Chỉ chứa dữ liệu thô dạng `struct` (Không chứa logic, được sắp xếp liên tục trên bộ nhớ đệm Cache L1/L2/L3 của CPU).
-* **System:** Nơi chứa toàn bộ Logic xử lý. Hệ thống sẽ truy vấn qua bộ lọc gom các Entities có chung các Components cần thiết để xử lý hàng loạt theo mảng tuần tự.
-
-### 2. C# Job System
-* Cơ chế an toàn (Safety Handle) giúp viết mã code đa luồng (Multi-threading) mà không sợ rơi vào trạng thái tranh chấp dữ liệu (Race Conditions) hoặc Deadlocks.
-* Sử dụng các cấu trúc dữ liệu không được quản lý chuyên dụng (Unmanaged Native Containers) như `NativeArray`, `NativeList`, `NativeHashMap` để trao đổi dữ liệu mượt mà giữa các luồng.
-
-### 3. Burst Compiler
-* Trình biên dịch sử dụng công nghệ LLVM để chuyển đổi mã C# đã được tối ưu hóa (sử dụng Job System và định dạng toán học `Unity.Mathematics`) thành mã máy siêu tối ưu, tận dụng tối đa các tập lệnh phần cứng tiên tiến của CPU như SIMD (Single Instruction, Multiple Data).
+* **Quy tắc Master:** Thay thế toàn bộ Coroutine truyền thống bằng thư viện **UniTask**. UniTask sử dụng cấu trúc dựa trên `struct` (ValueTask), giúp triệt tiêu hoàn toàn rác thải cấp phát bộ nhớ, hỗ trợ cơ chế giải phóng tự động theo `CancellationToken` và cho phép bắt lỗi bằng khối lệnh `try-catch` chuẩn hóa.
 
 ---
 
-## CHƯƠNG 6: CHIẾN LƯỢC TỐI ƯU HÓA HIỆU NĂNG TOÀN DIỆN (PERFORMANCE OPTIMIZATION)
+## CHƯƠNG 2: CORE ENGINE, PLAYERLOOP & HỆ THỐNG VÒNG ĐỜI
 
-Sự khác biệt lớn nhất giữa một Developer thông thường và một Master chính là khả năng tối ưu hóa một tựa game giật lag trở nên mượt mà 60/120 FPS trên các thiết bị mục tiêu.
+Hiểu sâu cách Unity tương tác với phần cứng và thứ tự thực thi của các thành phần hệ thống để tránh xung đột logic logic.
 
-### 1. Hồ sơ Hiệu năng (Profiling Tools)
-* **Unity Profiler:** Sử dụng để chẩn đoán chính xác nút thắt cổ chai (Bottleneck) nằm ở CPU, GPU hay do RAM.
-* **Memory Profiler:** Phân tích chi tiết bộ nhớ Heap, phát hiện rò rỉ bộ nhớ (Memory Leaks), xem những Asset nào đang chiếm dụng dung lượng RAM nhiều nhất.
-* **Frame Debugger:** Xem từng bước (Draw Call) mà GPU dựng hình một frame cụ thể, phát hiện các lỗi overdraw hoặc dựng hình thừa thải.
+### 1. Chi tiết Vòng đời Unity PlayerLoop
 
-### 2. Tối ưu hóa CPU (CPU Optimization)
-* Tránh sử dụng các API nội bộ có hiệu năng kém trong các vòng lặp Update:
-    * Không dùng `Camera.main` (nó gọi hàm `FindWithTag` ngầm dưới background, cực kỳ chậm). Hãy cache lại reference.
-    * Không dùng `GetComponent` trong Update.
-    * Sử dụng `CompareTag("Tag")` thay cho `tag == "Tag"`.
-* Sử dụng các toán tử băm chuỗi nội bộ như `Animator.StringToHash("ParamName")` hay `Shader.PropertyToID("_Color")` thay vì truyền chuỗi string trực tiếp vào các hàm thay đổi trạng thái hình ảnh/hoạt họa.
+```mermaid
+graph TD
+    subgraph Initialization
+        Awake --> OnEnable --> Start
+    end
+    subgraph Physics_Loop
+        Start --> FixedUpdate
+        FixedUpdate --> Internal_Physics_Update
+        Internal_Physics_Update --> OnTrigger_OnCollision
+    end
+    subgraph Input_&_Logic
+        OnTrigger_OnCollision --> Input_Events
+        Input_Events --> Update
+        Update --> Coroutine_Yield_Null
+    end
+    subgraph Special_Features
+        Coroutine_Yield_Null --> Animation_Update[Mecanim/Playables Update]
+        Animation_Update --> LateUpdate
+    end
+    subgraph Rendering_&_Cleanup
+        LateUpdate --> OnPreCull --> OnRenderObject --> OnPostRender
+        OnPostRender --> OnDisable --> OnDestroy
+    end
+```
 
-### 3. Tối ưu hóa GPU & Giảm Draw Calls
-* **Batching:** Gom các đối tượng riêng lẻ có cùng Material lại để dựng hình trong một Draw Call duy nhất.
-    * *Static Batching:* Dành cho vật thể đứng yên, đánh dấu checkbox Static.
-    * *Dynamic Batching:* Dành cho vật thể nhỏ di chuyển (Unity tự tính toán, giới hạn số lượng vertex).
-    * *SRP Batching:* Cơ chế tối ưu của URP/HDRP, giữ dữ liệu Material trên bộ nhớ GPU và chỉ thay đổi dữ liệu thuộc tính hình học, tăng tốc kết xuất vượt trội.
-* **GPU Instancing:** Cho phép vẽ hàng ngàn bản sao của cùng một Mesh có chung một Material nhưng có các biến thể thông số (như vị trí, màu sắc ngẫu nhiên) trong một Draw Call đơn lẻ. Rất phù hợp làm bãi cỏ, rừng cây, đàn quái vật đông đảo.
-* **Overdraw:** Xảy ra khi một pixel trên màn hình được vẽ đè lên nhiều lần bởi các hệ thống Particle đè lớp hoặc UI trong suốt chồng chéo. Tối ưu bằng cách thu nhỏ kích thước bounding box của hạt và hạn chế khoảng trống trong suốt trong Sprite UI.
-* **Tối ưu hóa Texture:**
-    * Luôn bật tính năng tạo **Mipmaps** cho vật thể 3D trong không gian (để tự động giảm độ phân giải texture khi vật thể ở xa). Tắt Mipmaps cho giao diện UI 2D.
-    * Sử dụng định dạng nén tối ưu theo nền tảng phần cứng: **ASTC** cho các thiết bị di động hiện đại (iOS/Android), **DXT** hoặc **BC7** cho PC/Console.
-
-### 4. Hệ thống Quản lý Tài nguyên Addressable Assets (Addressables)
-* Thay thế hoàn toàn thư mục `Resources` truyền thống (thư mục này làm tăng kích thước file thực thi và thời gian khởi động app khởi điểm).
-* Addressables cho phép tải (Load) và giải phóng (Unload) các Asset (Prefab, Audio, Texture) ra khỏi RAM theo cơ chế bất đồng bộ theo cơ chế On-Demand (khi nào cần mới tải).
-* Hỗ trợ quản lý và cập nhật nội dung game từ xa qua CDN (Content Delivery Network) mà không cần người dùng phải tải lại toàn bộ file cài đặt mới từ Store (App Store/Google Play).
-
----
-
-## CHƯƠNG 7: LẬP TRÌNH CÔNG CỤ CUSTOM (EDITOR SCRIPTING & TOOLING)
-
-Master Developer luôn xây dựng các công cụ tự động hóa giải phóng sức lao động cho toàn bộ Team sản xuất (Game Designers, Artists).
-
-### 1. Tùy biến Inspector & Giao diện biên tập
-* **Custom Inspectors:** Viết code để thay đổi giao diện hiển thị mặc định của một Component. Thêm các Button, thanh trượt logic trực quan, hiển thị cảnh báo lỗi dữ liệu trực tiếp trên Inspector.
-* **Property Drawers:** Tạo ra các cách hiển thị tùy biến riêng cho các kiểu dữ liệu `struct` hoặc các thuộc tính tự tạo (Custom Attributes) để kiểm soát dữ liệu đầu vào.
-
-### 2. Tạo Cửa sổ Tiện ích Hệ thống (Editor Windows)
-* Sử dụng **UI Toolkit (Editor)** để thiết kế các cửa sổ công cụ độc lập phức tạp như: Hệ thống quản lý hội thoại (Dialogue Graph Editor), Công cụ sinh bản đồ tự động (Procedural Map Generator), Trình quản lý chỉ số cân bằng Game (Balance Balance Sheet Importer).
-
-### 3. Tự động hóa Quy trình Nhập tài nguyên (Asset Pipeline Automation)
-* Sử dụng `AssetPostprocessor` để can thiệp trực tiếp vào quá trình import file của Unity. Tự động cấu hình cài đặt chuẩn cho Texture khi kéo từ ngoài vào (Ví dụ: Tự động set max size, định dạng nén, bật/tắt mipmap theo đúng quy ước của dự án).
+### 2. Hệ thống Vật lý Cao cấp (PhysX & Box2D)
+* **Hiện tượng Static Collider Overhead:** Khi bạn dịch chuyển một GameObject có chứa thành phần `Collider` nhưng lại **không có** thành phần `Rigidbody`, Unity sẽ coi đó là một vật thể tĩnh (Static Collider). Việc dịch chuyển này buộc công cụ vật lý phải tính toán và dựng lại toàn bộ cây phân cấp không gian (Spatial Partitioning Tree - BVH) của toàn thế giới vật lý tĩnh, gây sụt giảm FPS cực kỳ nghiêm trọng.
+    * *Giải pháp:* Bất kỳ vật thể nào có di chuyển và có va chạm, bắt buộc phải đính kèm `Rigidbody` (có thể bật `isKinematic = true` nếu không muốn chịu tác động của trọng lực).
+* **Interpolate vs Extrapolate:**
+    * **Interpolate (Nội suy):** Dựa vào vị trí của khung hình trước để làm mượt chuyển động. Thích hợp cho Camera đi theo nhân vật (Trễ 1 frame nhưng mượt).
+    * **Extrapolate (Ngoại suy):** Dự đoán vị trí của khung hình tiếp theo dựa trên vận tốc hiện tại. Thích hợp cho các vật thể chuyển động thẳng, vận tốc nhanh (Dễ bị giật nếu va chạm đột ngột).
+* **Truy vấn Vật lý Không cấp phát (Non-Alloc APIs):**
+    * Không bao giờ sử dụng `Physics.RaycastAll` hoặc `Physics.OverlapSphere` trong các hàm chạy liên tục vì chúng trả về một mảng mới mỗi khi gọi, trực tiếp ép Heap tạo rác.
+    * *Giải pháp:* Sử dụng `Physics.RaycastNonAlloc()` hoặc `Physics.OverlapSphereNonAlloc()`. Các hàm này yêu cầu bạn truyền vào một mảng cố định tạo sẵn từ trước để chứa kết quả, đảm bảo số lượng rác sinh ra bằng không.
 
 ---
 
-## CHƯƠNG 8: LẬP TRÌNH MẠNG & MULTIPLAYER (NETWORKING)
+## CHƯƠNG 3: KIẾN TRÚC PHẦN MỀM ĐẶC THỦ TRONG UNITY
 
-Lập trình game nhiều người chơi đòi hỏi tư duy logic cực kỳ nghiêm ngặt về đồng bộ hóa dữ liệu và bảo mật hệ thống.
+Kiến trúc tốt quyết định một dự án có thể mở rộng lên hàng trăm tính năng hay không, tránh việc mã nguồn biến thành một đống "mì Ý" (Spaghetti Code).
 
-### 1. Kiến trúc Kiến trúc Mạng Game (Network Architectures)
-* **Server-Authoritative (Máy chủ làm chủ hoàn toàn):** Mọi tính toán logic (vị trí, sát thương, vật phẩm) đều thực hiện trên Server. Client chỉ gửi Input (bấm phím) và nhận kết quả hiển thị về màn hình. Đây là kiến trúc chống hack/cheat bắt buộc cho các game thi đấu cạnh tranh.
-* **Client-Authority / Peer-to-Peer:** Client tự quyết định trạng thái của mình và đồng bộ sang các máy khác. Dễ bị hack nhưng chi phí vận hành server thấp, phù hợp game Co-op nhẹ nhàng.
+### 1. Kiến trúc Hướng ScriptableObject (ScriptableObject-Driven Architecture)
+ScriptableObject không chỉ đơn thuần là các thùng chứa dữ liệu tĩnh (Data Containers). Ở cấp độ Master, chúng được sử dụng để thiết kế một hệ thống kiến trúc module hóa hoàn toàn, giúp loại bỏ hiện tượng phụ thuộc chéo (Decoupling) và lạm dụng Singleton.
 
-### 2. Unity Netcode Suite
-* Làm chủ giải pháp mạng chính chủ: **Netcode for GameObjects (NGO)** hoặc **Netcode for Entities (DOTS)**.
-* Hiểu rõ các khái niệm cốt lõi:
-    * **NetworkVariable:** Các biến tự động đồng bộ hóa trạng thái từ Server xuống tất cả các Client khi có sự thay đổi.
-    * **RPC (Remote Procedure Call):**
-        * `ServerRpc`: Hàm được gọi từ Client nhưng thực thi chạy hoàn toàn trên Server.
-        * `ClientRpc`: Hàm được gọi từ Server nhưng thực thi chạy đồng loạt trên tất cả các Client.
+```mermaid
+graph LR
+    subgraph ScriptableObject_Architecture
+        GE[Game Event Object ScriptableObject]
+        GEL[Game Event Listener Component]
+        Emitter[System Phát Event: Player/Enemy]
+        Responder[System Phản Hồi: UI/Audio/Logic]
+    end
+    Emitter -- Kích hoạt hàm Raise() --> GE
+    GE -- Thông báo qua danh sách Đăng ký --> GEL
+    GEL -- Gọi UnityEvent phản hồi --> Responder
+```
 
-### 3. Kỹ thuật Xử lý Độ trễ mạng (Lag Compensation & Synchronization)
-* **Client-Side Prediction (Dự đoán phía Client):** Client ngay lập tức thực hiện hành động di chuyển của nhân vật dựa trên input của người chơi mà không cần đợi gói tin xác nhận phản hồi về từ Server, tạo cảm giác mượt mà không độ trễ.
-* **Reconciliation (Hòa giải dữ liệu):** Khi Server phản hồi gói tin vị trí chính xác về, nếu vị trí thực tế khác biệt so với vị trí Client tự dự đoán trước đó, Client sẽ tự động sửa đổi và cập nhật mịn mượt lại theo dữ liệu chuẩn của Server.
+* **Xử lý Bộ nhớ của ScriptableObject:**
+    * > ⚠️ **CẢNH BÁO QUAN TRỌNG:** Trong môi trường Unity Editor, bất kỳ thay đổi nào thực hiện trên biến của ScriptableObject ở Playmode sẽ **bị ghi đè vĩnh viễn** vào file asset trên ổ cứng. Tuy nhiên, trong bản Build ứng dụng thực tế (Standalone/Mobile), các thay đổi dữ liệu này **chỉ tồn tại trên RAM** và tự động hoàn tác về giá trị mặc định ban đầu khi người dùng tắt Game.
+* **Runtime Sets:** Dùng ScriptableObject giữ danh sách tham chiếu của các đối tượng đang hoạt động (Ví dụ: Một file ScriptableObject tên `ActiveEnemiesList`). Khi kẻ địch sinh ra, chúng tự thêm mình vào danh sách này. Khi chết, chúng tự xóa mình đi. Các hệ thống khác như Radar hoặc UI tính điểm chỉ cần đọc trực tiếp từ file này, loại bỏ hoàn toàn các hàm tìm kiếm tốn kém như `GameObject.FindGameObjectsWithTag()`.
+
+### 2. Nguyên lý SOLID trong Phát triển Game
+* **Single Responsibility Principle (SRP):** Tách biệt `PlayerInput` (đọc dữ liệu đầu vào), `PlayerMovement` (xử lý lực vật lý) và `PlayerHealth` (quản lý chỉ số máu) thành các Class riêng biệt.
+* **Open/Closed Principle (OCP):** Thiết kế hệ thống thông qua `Interface` hoặc `Abstract Class`. Ví dụ: Tạo interface `IDamageable` với hàm `TakeDamage(float amount)`. Khi vũ khí tấn công, nó chỉ cần gọi `GetComponent<IDamageable>().TakeDamage()`. Bất kể đối tượng bị chém là Quái vật, Người chơi hay Thùng gỗ, hệ thống vũ khí không cần thay đổi code.
+
+### 3. Quản lý Phụ thuộc với Dependency Injection (DI)
+* Sử dụng framework **Zenject / Extenject** để tự động truyền (inject) các tham chiếu phụ thuộc vào các class ngay khi khởi tạo. Giải pháp này giúp loại bỏ việc lạm dụng Singleton toàn cục, đơn giản hóa việc viết kịch bản kiểm thử tự động (**Unit Testing**) và tăng tính mô-đun hóa của mã nguồn.
+
+---
+
+## CHƯƠNG 4: HỆ THỐNG ANIMATION CHUYÊN SÂU
+
+Làm chủ cả hai giải pháp xử lý chuyển động để áp dụng tối ưu cho từng loại dự án cụ thể.
+
+| Tiêu chí | Mecanim (Animator Component) | Playables API (Mã nguồn C#) |
+| :--- | :--- | :--- |
+| **Cơ chế điều khiển** | Trực quan qua biểu đồ trạng thái (State Machine Graph) | Lập trình hoàn toàn bằng code C# dạng cây (`PlayableGraph`) |
+| **Hiệu năng Bộ nhớ** | Khá nặng, tiêu tốn tài nguyên để duy trì đồ thị trạng thái phức tạp | Siêu nhẹ, linh hoạt, giải phóng bộ nhớ cực nhanh |
+| **Khả năng mở rộng** | Khó tùy biến linh hoạt khi số lượng trạng thái lên đến hàng trăm | Cực cao, cho phép tạo và hòa trộn hoạt họa động theo thuật toán |
+| **Ứng dụng tối ưu** | Nhân vật chính trong game RPG, Đối tượng có logic chuyển động phức tạp | Game đám đông (Crowd), Hệ thống chiến đấu động, Kết hợp với DOTS |
+
+### 1. Làm chủ Mecanim Nâng cao
+* **Animator Layers & Avatar Masking:** Tách biệt các bộ phận chuyển động của nhân vật (ví dụ: Base Layer cho di chuyển chạy/nhảy của chân, UpperBody Layer cho hoạt họa bắn súng hoặc nạp đạn). Sử dụng `Avatar Mask` để giới hạn các vùng xương chịu ảnh hưởng, tránh việc phải làm riêng biệt quá nhiều file animation tổng thể.
+* **Blend Trees (1D & 2D):** Hòa trộn mượt mà các trạng thái di chuyển (Đi bộ, Chạy nhanh, Cúi người, Né sang trái/phải) dựa trên các tham số động đầu vào như `HorizontalSpeed` và `VerticalSpeed`.
+* **Inverse Kinematics (IK):** Tận dụng hàm callback `OnAnimatorIK()` để điều chỉnh vị trí bàn tay bám chính xác vào vũ khí, hoặc vị trí bàn chân bám sát theo độ dốc gồ ghề của địa hình thực tế (Foot Placement).
+
+### 2. Làm chủ Playables API Cấp cao
+* Xây dựng cấu trúc `PlayableGraph` thủ công bao gồm các node chức năng như `AnimationScriptPlayable` và `AnimationMixerPlayable`.
+* Cơ chế này cho phép bạn can thiệp trực tiếp vào dữ liệu xương của Animation ở tầng thấp (low-level), cho phép pha trộn các clip hoạt họa bất kỳ lúc nào bằng mã code C# mà không cần tạo hàng loạt các đường mũi tên chuyển trạng thái (Transitions) rối rắm trong cửa sổ đồ thị Animator.
+
+---
+
+## CHƯƠNG 5: ĐỒ HỌA, RENDERING PIPELINE & HỆ THỐNG HIỆU ỨNG (VFX)
+
+### 1. Scriptable Render Pipeline (URP vs HDRP)
+* **URP (Universal Render Pipeline):** Cơ chế **Single-Pass Forward Rendering** gom tất cả ánh sáng chiếu lên vật thể và tính toán trong một lượt duy nhất, giảm triệt đề Draw Calls, tối ưu tối đa cho Mobile và VR.
+* **HDRP (High Definition Render Pipeline):** Sử dụng **Deferred Shading**, tính toán ánh sáng sau khi đã xác định được cấu trúc chiều sâu màn hình (G-Buffer), thích hợp xử lý hàng trăm nguồn sáng thời gian thực trên PC/Console cao cấp.
+
+### 2. Kỹ thuật Lập trình Shader & Compute Shader
+* **HLSL & Shader Graph:** Tạo ra các vật liệu tùy biến chuyên sâu. Nắm vững kỹ thuật toán học Vector (Dot Product để làm hiệu ứng Rim Light, Cross Product để tính toán góc bề mặt).
+* **Compute Shaders (Tối ưu hóa GPU đồ họa):** Viết mã code chạy trực tiếp trên card đồ họa (GPU) để xử lý song song các thuật toán cực nặng độc lập với luồng CPU (Ví dụ: Mô phỏng hàng triệu hạt particle vật lý, thuật toán tạo procedural terrain).
+
+### 3. So sánh Hệ thống Hiệu ứng: Shuriken vs VFX Graph
+
+```mermaid
+graph TD
+    A[VFX Options in Unity] --> B[Shuriken Particle System]
+    A --> C[Visual Effect Graph - VFX Graph]
+    B --> B1[Chạy trên CPU / Giới hạn số lượng hạt thấp / Tương tác vật lý tốt với C#]
+    C --> C1[Chạy trên GPU / Xử lý hàng triệu hạt cùng lúc / Không hỗ trợ thiết bị quá cũ]
+```
+
+* **Chiến lược Áp dụng:**
+    * Sử dụng **Shuriken** cho các hiệu ứng gameplay cốt lõi đòi hỏi tương tác vật lý phức tạp với code C# (ví dụ: Hạt lửa va chạm làm cháy quái vật).
+    * Sử dụng **VFX Graph** cho các hiệu ứng môi trường hoành tráng (bão cát, luồng năng lượng ma thuật, khói bụi chi tiết) nơi hiệu năng vẽ hạt của GPU được phát huy tối đa.
+
+---
+
+## CHƯƠNG 6: DOTS (DATA-ORIENTED TECHNOLOGY STACK)
+
+DOTS dịch chuyển hoàn toàn tư duy lập trình từ Hướng Đối Tượng (OOP) truyền thống sang Hướng Dữ Liệu (DOD), cho phép Unity khai thác tối đa 100% hiệu năng phần cứng CPU hiện đại.
+
+```mermaid
+classDiagram
+    class Entity {
+        <<ID Định Danh>>
+        +int Index
+        +int Version
+    }
+    class ComponentData {
+        <<Struct - Chứa Dữ Liệu Thô>>
+        +float3 Position
+        +float3 Velocity
+    }
+    class SystemBase {
+        <<Class - Chứa Logic Xử Lý>>
+        +OnUpdate()
+    }
+    Entity --> ComponentData : Gắn kèm trên bộ nhớ đệm
+    SystemBase ..> ComponentData : Truy vấn và xử lý hàng loạt tuần tự
+```
+
+* **Bộ nhớ tuần tự (Cache Locality):** Lập trình hướng dữ liệu sắp xếp các thành phần `struct` nằm san sát nhau trên bộ nhớ RAM. Khi CPU đọc dữ liệu, nó sẽ nạp toàn bộ khối dữ liệu này vào bộ nhớ đệm tốc độ cao (Cache L1/L2/L3), hạn chế tối đa hiện tượng "hụt cache" (Cache Misses) - nguyên nhân chính gây giảm hiệu năng ở các dự án OOP lớn.
+* **C# Job System & Burst Compiler:** Khai thác tối đa kiến trúc chip đa nhân. Burst Compiler dịch mã nguồn IL của C# sang mã máy dạng hợp ngữ siêu tối ưu thông qua các tập lệnh SIMD (Single Instruction, Multiple Data).
+
+---
+
+## CHƯƠNG 7: TỐI ƯU HÓA HIỆU NĂNG & HỆ THỐNG ASSET NÂNG CAO
+
+### 1. Hệ thống Quản lý Tài nguyên Addressable Assets (Addressables)
+Addressables giải quyết triệt để bài toán bộ nhớ của dự án lớn bằng cách quản lý tài nguyên dựa trên chuỗi định danh (Address) thay vì đường dẫn file cứng hoặc tham chiếu trực tiếp.
+
+```mermaid
+sequenceDiagram
+    participant Code as C# Script
+    participant Addr as Addressables System
+    participant RAM as Memory (RAM/VRAM)
+    participant CDN as Remote Server (Cloud)
+
+    Code->>Addr: LoadAssetAsync("Prefab_Player")
+    Note over Addr: Kiểm tra xem Asset đã ở Local chưa?
+    alt Chưa có hoặc có cập nhật mới
+        Addr->>CDN: Tải gói AssetBundle chứa Prefab
+        CDN-->>Addr: Trả về dữ liệu gói nén
+    end
+    Addr->>RAM: Cấp phát bộ nhớ & Nạp Asset vào RAM
+    Addr-->>Code: Trả về Object Handle sẵn sàng Instantiate
+    Note over Code: Game chơi xong phân cảnh...
+    Code->>Addr: Addressables.Release(Handle)
+    Addr->>RAM: Giải phóng vùng nhớ RAM ngay lập tức
+```
+
+* **Cơ chế Reference Counting (Đếm tham chiếu):** Mỗi khi gọi `LoadAssetAsync`, một bộ đếm nội bộ của Asset đó sẽ tăng lên 1. Khi gọi `Release`, bộ đếm giảm đi 1. Khi bộ đếm về đúng bằng 0, Unity tự động giải phóng hoàn toàn asset đó khỏi RAM/VRAM mà không cần đợi GC quét qua.
+* **Chiến lược Phân mảnh Catalogs:** Cấu hình hệ thống tự động kiểm tra và tải các bản cập nhật nhỏ từ Server từ xa mà không bắt người chơi phải tải lại toàn bộ file cài đặt của Game từ các chợ ứng dụng.
+
+### 2. Chiến lược Tối ưu hóa Đồ họa & Giảm Thiếu Draw Calls
+* **GPU Instancing:** Cho phép vẽ hàng ngàn mesh giống hệt nhau (như các viên đá, ngọn cỏ, lính lác) chỉ với **1 Draw Call duy nhất**. Toàn bộ mảng dữ liệu về vị trí, màu sắc biến thể được đẩy thẳng lên GPU qua một mảng đệm dữ liệu.
+* **UI Canvas Rebuild Optimization:** Khi một thành phần UI biến động (ví dụ: Text lượng máu thay đổi liên tục), toàn bộ Canvas chứa nó sẽ bị buộc phải vẽ lại (Rebuild cấu trúc hình học Mesh UI). 
+    * *Giải pháp Master:* Chia nhỏ UI thành các **Sub-Canvases**. Tách biệt các thành phần UI tĩnh (Khung Avatar, Nền Map) sang một Canvas riêng và các thành phần UI động (Thanh máu, Điểm số) sang một Sub-Canvas riêng biệt.
+* **Mipmapping & Texture Compression:** Luôn bật `Generate Mip Maps` cho Texture của vật thể 3D trong không gian để tự động giảm độ phân giải hình ảnh khi vật thể ở xa Camera. Luôn nén Texture theo đúng định dạng tối ưu phần cứng của nền tảng mục tiêu: **ASTC** cho các thiết bị di động (iOS/Android), **DXT** hoặc **BC7** cho hệ máy PC/Console.
+
+---
+
+## CHƯƠNG 8: LẬP TRÌNH CÔNG CỤ CUSTOM (EDITOR SCRIPTING)
+
+* **UI Toolkit (Editor):** Sử dụng các file bố cục `UXML` và file tạo kiểu phong cách `USS` để thiết kế giao diện các cửa sổ mở rộng tự tạo trong Unity Editor tương tự như lập trình Web.
+* **AssetPostprocessor:** Viết script tự động định hình lại các thiết lập của Asset ngay khi chúng được import vào dự án. 
+    ```csharp
+    public class TextureAutoImporter : AssetPostprocessor {
+        void OnPreprocessTexture() {
+            TextureImporter importer = (TextureImporter)assetImporter;
+            // Tự động ép tất cả Texture kéo vào thư mục UI thành Sprite 2D và nén chuẩn ASTC
+            if (assetPath.Contains("UI/")) {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            }
+        }
+    }
+    ```
+
+---
+
+## CHƯƠNG 9: LẬP TRÌNH MẠNG & MULTIPLAYER
+
+### 1. Kiến trúc Server-Authoritative
+* Máy chủ (Server) độc quyền nắm quyền tính toán toàn bộ logic của trò chơi. Máy trạm (Client) chỉ đóng vai trò gửi dữ liệu nút bấm (Input) lên và nhận về thông tin trạng thái để kết xuất hình ảnh lên màn hình. Triệt tiêu hoàn toàn khả năng hack/cheat thông số game từ phía client.
+
+### 2. Kỹ thuật Đồng bộ Hóa & Bù Trừ Độ Trễ (Netcode)
+* **Client-Side Prediction:** Khi người chơi nhấn nút di chuyển tới trước, Client lập tức di chuyển nhân vật đó ngay trên màn hình nội bộ mà không cần chờ gói tin phản hồi từ Server gửi về, triệt tiêu cảm giác trễ mạng.
+* **Server Reconciliation:** Server liên tục gửi trạng thái vị trí chuẩn xác về cho Client. Nếu vị trí dự đoán trước đó của Client bị lệch quá ngưỡng cho phép so với Server (do lag hoặc va chạm đột ngột), Client sẽ thực hiện thuật toán hồi ngược dữ liệu và di chuyển mịn mượt nhân vật về đúng vị trí chuẩn của Server.
 * **Interpolation (Nội suy trạng thái mạng):** Làm mịn chuyển động của các người chơi khác (Remote Players) bằng cách hiển thị họ lùi lại một khoảng thời gian ngắn (ví dụ: 100ms) để nội suy mượt mà giữa các gói dữ liệu mạng nhận được, tránh hiện tượng người chơi khác bị dịch chuyển tức thời (teleport/giật hình).
 
 ---
 
-## CHƯƠNG 9: QUY TRÌNH KỸ NGHỆ PHẦN MỀM, KIỂM THỬ & DEVOPS TRONG UNITY
+## CHƯƠNG 10: QUY TRÌNH KỸ NGHỆ PHẦN MỀM & DEVOPS
 
-Một Chuyên gia không làm việc cảm tính mà vận hành theo các chuẩn mực kỹ nghệ phần mềm chuyên nghiệp.
+### 1. Kiểm thử Tự động (Automated Testing)
+* **EditMode Tests:** Viết các đoạn mã Test chạy ngay trong môi trường Editor không cần nhấn Playmode, dùng để kiểm thử các thuật toán độc lập, cấu trúc dữ liệu, các hàm toán học.
+* **PlayMode Tests:** Chạy các kịch bản test kiểm thử trong môi trường runtime thời gian thực, mô phỏng hành động bấm nút, va chạm vật lý để kiểm tra tính đúng đắn của Gameplay.
 
-### 1. Hệ thống Kiểm thử Tự động (Automated Testing)
-* Sử dụng **Unity Test Framework (UTF)** dựa trên nền tảng NUnit để viết mã kiểm thử:
-    * **EditMode Tests:** Kiểm thử các hàm logic logic thuần túy C#, thuật toán, cấu trúc dữ liệu không cần khởi chạy Runtime của Game. Thực thi cực nhanh.
-    * **PlayMode Tests:** Kiểm thử các hành vi tương tác trong môi trường Runtime của Unity (Ví dụ: Kiểm tra xem sau khi đạn va chạm quái vật thì máu của quái vật có bị trừ chính xác hay không).
-
-### 2. Quản lý Mã nguồn Nâng cao (Advanced Git / Version Control)
-* Cấu hình file `.gitignore` và `.gitattributes` chuẩn xác dành riêng cho dự án Unity.
-* Sử dụng **Git LFS (Large File Storage)** để quản lý các file tài nguyên dung lượng lớn như 3D Models, Texture, Audio một cách hiệu quả, tránh làm phình to dung lượng ổ đĩa của kho chứa Git chính.
-* Sử dụng các công cụ giải quyết xung đột file cấu trúc đặc thù của Unity như **Unity SmartMerge (YAMLMerge)** để gộp các file Scene (`.unity`) hoặc Prefab (`.prefab`) khi xảy ra xung đột giữa các thành viên trong nhóm làm việc.
-
-### 3. CI/CD Pipeline & Tự động hóa Build (Automation)
-* Xây dựng hệ thống tự động hóa sử dụng **GitHub Actions**, **Jenkins** hoặc **Unity Cloud Build**.
-* Sử dụng mã Command Line Interface (CLI) của Unity để viết kịch bản tự động kích hoạt quá trình Build game ra các định dạng đích khác nhau (Android APK, iOS Xcode project, Windows Standalone, WebGL), tự động ký số bảo mật (Signing) và đẩy trực tiếp bản build lên các hệ thống thử nghiệm TestFlight hoặc Google Play Console Alpha/Beta.
+### 2. Tự động hóa CI/CD Pipeline
+* Xây dựng hệ thống tự động hóa sử dụng **GitHub Actions** kết hợp với Docker chứa Unity Engine cài đặt sẵn bản quyền dòng lệnh (CLI).
+* Mỗi khi có thao tác Git Push hoặc Merge Request vào nhánh `main`, hệ thống CI/CD sẽ tự động kích hoạt quá trình chạy toàn bộ Unit Test, nếu vượt qua thành công sẽ tự động xuất bản (Build) ra các file cài đặt `.apk`, `.ipa`, hoặc PC Standalone và tự động tải lên các hệ thống phân phối thử nghiệm như TestFlight hoặc Google Play Internal Testing.
